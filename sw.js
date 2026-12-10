@@ -1,7 +1,8 @@
-const CACHE_NAME = 'cdraw-v1';
+const CACHE_NAME = 'cdraw-v2';
 const APP_SHELL = [
   './',
   './index.html',
+  './mejoras.js',
   './manifest.json',
   './icon-192.png'
 ];
@@ -27,21 +28,14 @@ self.addEventListener('activate', event => {
 });
 
 self.addEventListener('fetch', event => {
-  if (event.request.method !== 'GET') return;
-
+  const req = event.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
   event.respondWith(
-    caches.match(event.request).then(cachedResponse => {
-      const networkRequest = fetch(event.request)
-        .then(response => {
-          if (response && response.ok && new URL(event.request.url).origin === self.location.origin) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
-          }
-          return response;
-        })
-        .catch(() => cachedResponse || caches.match('./index.html'));
-
-      return cachedResponse || networkRequest;
-    })
+    fetch(req, { cache: 'no-cache' })
+      .then(res => {
+        if (res.ok) { const copy = res.clone(); event.waitUntil(caches.open(CACHE_NAME).then(c => c.put(req, copy))); }
+        return res;
+      })
+      .catch(() => caches.match(req).then(hit => hit || (req.mode === 'navigate' ? caches.match('./index.html') : Response.error())))
   );
 });
