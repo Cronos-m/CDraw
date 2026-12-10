@@ -135,6 +135,30 @@
     @media (min-width: 1000px) { .gallery-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
   .save-button.listening::after { width: 4px; height: 4px; opacity: .35; background: currentColor; animation: none; }
     .press-progress { display: none; }
+  
+    /* Adaptación a cualquier pantalla */
+    :root { --header-height: calc(56px + env(safe-area-inset-top, 0px)); }
+    .app-header { padding-top: env(safe-area-inset-top, 0px); touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+    .app-header h1 { flex: 1; align-self: stretch; display: grid; place-items: center; }
+    .menu-button { z-index: 1; bottom: 7px; }
+    main { min-height: 100dvh; }
+    .view { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+    .canvas-view { min-height: 0; padding: 0; }
+    .canvas-toolbar { flex-basis: auto; height: auto; flex-wrap: wrap; }
+    .drawer { overflow-y: auto; padding-top: calc(var(--header-height) + 12px); }
+    .settings-grid { margin: 0 auto; grid-template-columns: minmax(0, 1fr); }
+    .section-title, .gallery-grid { max-width: 1200px; margin-left: auto; margin-right: auto; }
+    .gallery-grid { grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr)) !important; }
+    .setting-row { flex-wrap: wrap; }
+    .setting-row .text-input { flex: 0 1 240px; max-width: 100%; }
+    #magicPreview { display: block; max-width: 100%; max-height: 30dvh; margin: 0 auto 12px; border: 1px solid var(--color-border); border-radius: 8px; }
+    @media (orientation: landscape) and (max-height: 500px) {
+      .canvas-view { flex-direction: row; }
+      #drawingCanvas { height: 100%; min-width: 0; }
+      .canvas-toolbar { flex-direction: column; flex-wrap: nowrap; width: calc(60px + env(safe-area-inset-right, 0px)); min-height: 0; height: 100%; overflow-y: auto; justify-content: safe center; padding: 4px env(safe-area-inset-right, 0px) 4px 0; }
+      .tool-button { flex: 0 0 auto; height: 42px; }
+      .color-panel, .brush-panel { left: auto !important; top: auto !important; right: calc(68px + env(safe-area-inset-right, 0px)); bottom: 8px; }
+    }
   </style>
 </head>
 <body>
@@ -173,7 +197,7 @@
         <h4>1. Crear tu primer dibujo</h4>
         <ol><li>Entra en <span class="tutorial-key">Dibujar</span> desde el menú o pulsa <span class="tutorial-key">Nuevo dibujo</span> en Inicio.</li><li>Dibuja con el dedo, un lápiz táctil o el ratón. Mantén el dedo apoyado y arrástralo suavemente.</li><li>Usa <span class="tutorial-key">Color</span> para escoger un color y <span class="tutorial-key">Grosor</span> para cambiar el tamaño del trazo.</li><li>Si te equivocas, pulsa <span class="tutorial-key">Deshacer</span>. Para recuperar algo deshecho, pulsa <span class="tutorial-key">Rehacer</span>.</li><li>Pulsa <span class="tutorial-key">Guardar</span> una vez. El dibujo se guardará en la Galería con fondo transparente.</li></ol>
         <h4>2. Crear una palabra mágica</h4>
-        <ol><li>Primero dibuja en el lienzo. Si ya lo guardaste, puedes volver a cargarlo desde la Galería y editarlo.</li><li>Abre <span class="tutorial-key">Configuración</span> y busca <span class="tutorial-key">Dibujos mágicos</span>.</li><li>Escribe una palabra sencilla, por ejemplo <strong>estrella</strong>. No es necesario escribir una frase completa.</li><li>Pulsa <span class="tutorial-key">Vincular dibujo actual del lienzo</span>. La palabra aparecerá en la lista.</li><li>Para cambiar el dibujo de una palabra, pulsa <span class="tutorial-key">Editar</span>, modifica el dibujo y vuelve a guardarlo con el botón de actualización.</li><li>Para quitar una palabra, pulsa <span class="tutorial-key">Eliminar</span>. La acción se realiza directamente.</li></ol>
+        <ol><li>Primero dibuja en el lienzo. Si ya lo guardaste, puedes volver a cargarlo desde la Galería y editarlo.</li><li>Toca dos veces seguidas la barra superior: se abre <span class="tutorial-key">Dibujos mágicos</span>.</li><li>Escribe una palabra sencilla, por ejemplo <strong>estrella</strong>. No es necesario escribir una frase completa.</li><li>Pulsa <span class="tutorial-key">Vincular dibujo actual del lienzo</span>. La palabra aparecerá en la lista.</li><li>Para cambiar el dibujo de una palabra, pulsa <span class="tutorial-key">Editar</span>, modifica el dibujo y vuelve a guardarlo con el botón de actualización.</li><li>Para quitar una palabra, pulsa <span class="tutorial-key">Eliminar</span>. La acción se realiza directamente.</li></ol>
         <div class="tutorial-note"><strong>Importante:</strong> la palabra se detecta aunque esté dentro de una frase, pero debe pronunciarse completa. Por ejemplo, la palabra mágica <strong>estrella</strong> funciona en "dibuja una estrella".</div>
         <h4>3. Activar y detener la escucha</h4>
         <ol><li>Ve al lienzo y mantén pulsado el botón <span class="tutorial-key">Guardar</span> durante dos segundos.</li><li>Cuando vibre el teléfono o veas un punto muy tenue en Guardar, puedes soltar el botón.</li><li>El navegador puede preguntar si permites usar el micrófono. Elige <span class="tutorial-key">Permitir</span>.</li><li>Di una frase que contenga una palabra mágica. CDraw cargará automáticamente el dibujo asociado.</li><li>Para dejar de escuchar, pulsa discretamente el área de pausa situada en el extremo inferior derecho del lienzo o vuelve a Inicio.</li></ol>
@@ -226,7 +250,7 @@
     function openFreshCanvas() { stopListening(); state.editingWord = null; $('magicWord').value = ''; $('magicWord').disabled = false; $('magicSaveButton').textContent = 'Vincular dibujo actual del lienzo'; $('magicCanvasButton').classList.add('hidden'); navigate('canvas'); requestAnimationFrame(() => { clearCanvas(false); state.history = []; state.historyIndex = -1; state.dirty = false; pushHistory(); }); }
     function openDrawer() { $('drawer').classList.add('open'); $('drawerBackdrop').classList.remove('hidden'); }
     function closeDrawer() { $('drawer').classList.remove('open'); $('drawerBackdrop').classList.add('hidden'); }
-    function resizeCanvas() { if (state.view !== 'canvas') return; const rect = canvas.getBoundingClientRect(); const k = Math.max(1, window.devicePixelRatio || 1); if (canvas.width === Math.max(1, Math.floor(rect.width * k)) && canvas.height === Math.max(1, Math.floor(rect.height * k))) return; const old = canvas.width && canvas.height ? ctx.getImageData(0, 0, canvas.width, canvas.height) : null; const ratio = Math.max(1, window.devicePixelRatio || 1); canvas.width = Math.max(1, Math.floor(rect.width * ratio)); canvas.height = Math.max(1, Math.floor(rect.height * ratio)); ctx.setTransform(ratio, 0, 0, ratio, 0, 0); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; if (old) { const off = document.createElement('canvas'); off.width = old.width; off.height = old.height; off.getContext('2d').putImageData(old, 0, 0); const f = Math.min(rect.width / old.width, rect.height / old.height); ctx.fillStyle = state.bgColor; ctx.fillRect(0, 0, rect.width, rect.height); ctx.drawImage(off, (rect.width - old.width * f) / 2, (rect.height - old.height * f) / 2, old.width * f, old.height * f); state.history = [snapshot()]; state.historyIndex = 0; } else clearCanvas(false); }
+    function resizeCanvas() { if (state.view !== 'canvas') return; const rect = canvas.getBoundingClientRect(); const k = Math.max(1, window.devicePixelRatio || 1); if (canvas.width === Math.max(1, Math.floor(rect.width * k)) && canvas.height === Math.max(1, Math.floor(rect.height * k))) return; const old = canvas.width && canvas.height ? ctx.getImageData(0, 0, canvas.width, canvas.height) : null; const ratio = Math.max(1, window.devicePixelRatio || 1); canvas.width = Math.max(1, Math.floor(rect.width * ratio)); canvas.height = Math.max(1, Math.floor(rect.height * ratio)); ctx.setTransform(ratio, 0, 0, ratio, 0, 0); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; if (old) { const off = document.createElement('canvas'); off.width = old.width; off.height = old.height; off.getContext('2d').putImageData(old, 0, 0); const src = state.base && state.history[state.historyIndex] === state.base.snap ? state.base.img : off; const f = Math.min(rect.width / old.width, rect.height / old.height); const g = Math.min(rect.width / src.width, rect.height / src.height); ctx.fillStyle = state.bgColor; ctx.fillRect(0, 0, rect.width, rect.height); ctx.drawImage(src, (rect.width - src.width * g) / 2, (rect.height - src.height * g) / 2, src.width * g, src.height * g); state.history = [snapshot()]; state.historyIndex = 0; state.base = { img: src, snap: state.history[0] }; } else clearCanvas(false); }
     function clearCanvas(saveHistory = true) { const ratio = Math.max(1, window.devicePixelRatio || 1); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, canvas.width, canvas.height); ctx.fillStyle = state.bgColor; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.restore(); ctx.setTransform(ratio, 0, 0, ratio, 0, 0); ctx.lineCap = 'round'; ctx.lineJoin = 'round'; if (saveHistory) { state.dirty = true; pushHistory(); } }
     function snapshot() { return ctx.getImageData(0, 0, canvas.width, canvas.height); }
     function pushHistory() { const image = snapshot(); if (state.historyIndex < state.history.length - 1) state.history = state.history.slice(0, state.historyIndex + 1); state.history.push(image); if (state.history.length > 12) state.history.shift(); state.historyIndex = state.history.length - 1; }

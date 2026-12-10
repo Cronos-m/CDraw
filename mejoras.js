@@ -22,10 +22,25 @@ toast = msg => { if (!/escucha|micrófono|voz/i.test(msg)) baseToast(msg); };
 const magicCard = $('magicList').closest('.card');
 const secretos = [magicCard, $('tutorialCard')];
 const ocultar = v => secretos.forEach(el => el.classList.toggle('hidden', v));
-let taps = [];
-document.querySelector('.app-header h1').addEventListener('click', () => {
-  const now = Date.now(); taps = taps.filter(t => now - t < 3000).concat(now);
-  if (taps.length >= 5) { taps = []; navigate('settings'); ocultar(false); }
+magicCard.parentElement.prepend(magicCard);
+magicCard.querySelector('.magic-form').insertAdjacentHTML('beforebegin', '<img id="magicPreview" alt="Dibujo actual">');
+let toque = 0, desdeLienzo = false;
+document.querySelector('.app-header').addEventListener('pointerup', e => {
+  if (e.target.closest('button') || !e.isPrimary) return;
+  if (e.timeStamp - toque > 500) { toque = e.timeStamp; return; }
+  toque = 0;
+  if (state.view !== 'settings') desdeLienzo = state.view === 'canvas';
+  const hayLienzo = canvas.width > 0 && state.history.length > 0;
+  $('magicPreview').classList.toggle('hidden', !hayLienzo);
+  if (hayLienzo) $('magicPreview').src = canvas.toDataURL();
+  navigate('settings'); ocultar(false); window.scrollTo(0, 0);
+  if (desdeLienzo) $('magicWord').focus();
+});
+$('magicWord').addEventListener('keydown', e => { if (e.key === 'Enter') $('magicSaveButton').click(); });
+let pendiente = '';
+$('magicSaveButton').addEventListener('click', () => { pendiente = $('magicWord').value; }, true);
+$('magicSaveButton').addEventListener('click', () => {
+  if (desdeLienzo && pendiente.trim() && !$('magicWord').value) { desdeLienzo = false; $('magicWord').blur(); openFreshCanvas(); }
 });
 const baseNavigate = navigate;
 navigate = view => { if (view !== 'settings') ocultar(true); baseNavigate(view); };
