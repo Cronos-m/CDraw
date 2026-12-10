@@ -19,7 +19,7 @@ button{font:inherit;background:#161616;color:#999;border:0;border-radius:6px;pad
 </head>
 <body>
 <main><img id="vista" alt="" hidden></main>
-<footer><span>Código <b id="codigo"></b></span><span id="estado">Conectando…</span><button id="instalar">Instalar</button><button id="nuevo">Cambiar código</button></footer>
+<footer><span>Código <b id="codigo"></b></span><span id="estado">Conectando…</span><button id="instalar">Instalar</button><button id="editar">Editar código</button><button id="nuevo">Código al azar</button></footer>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 'use strict';
@@ -50,6 +50,13 @@ $('instalar').hidden = matchMedia('(display-mode: standalone)').matches || navig
 $('instalar').onclick = () => {
   if (aviso) { aviso.prompt(); aviso = null; }
   else estado('En el menú del navegador elige “Instalar app” o “Añadir a pantalla de inicio”');
+};
+$('editar').onclick = () => {
+  const v = prompt('Código de 6 letras o números', codigo);
+  if (v === null) return;
+  const limpio = v.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (limpio.length !== 6) { estado('El código debe tener 6 letras o números'); return; }
+  localStorage.setItem('cdraw_receptor', limpio); location.reload();
 };
 $('nuevo').onclick = () => { localStorage.setItem('cdraw_receptor', crear()); location.reload(); };
 const despierto = () => navigator.wakeLock?.request('screen').catch(() => {});
