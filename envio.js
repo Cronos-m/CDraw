@@ -16,7 +16,7 @@
   });
   let equipo = getRaw('cdraw_equipo');
   if (!equipo) { equipo = Math.random().toString(36).slice(2); setRaw('cdraw_equipo', equipo); }
-  let peer, conn, espera;
+  let peer, conn, espera, intento = 0;
   const codigo = () => settings().codigo || '';
   const estado = t => { $('estadoEnvio').textContent = t; };
   const enviar = () => {
@@ -29,13 +29,18 @@
   const programar = () => { clearTimeout(espera); espera = setTimeout(enviar, 150); };
   function conectar() {
     if (!codigo() || !window.Peer) return;
-    if (!peer || peer.destroyed) { peer = new Peer(); peer.on('open', conectar); peer.on('error', () => estado('Sin conexión con el receptor')); return; }
+    if (!peer || peer.destroyed) { peer = new Peer(); peer.on('open', conectar); peer.on('error', e => {
+      if (e.type === 'peer-unavailable') { conn = null; estado('No hay un receptor abierto con ese código'); }
+      else estado('Error de conexión: ' + e.type);
+    }); return; }
     if (peer.disconnected) return peer.reconnect();
-    if (!peer.open || conn?.open) return;
+    if (!peer.open || conn?.open || (conn && Date.now() - intento < 20000)) return;
+    intento = Date.now();
+    estado('Conectando…');
     conn?.close();
     const nueva = conn = peer.connect('cdraw-' + codigo(), { reliable: true, metadata: { equipo } });
     nueva.on('open', () => { estado('Conectado'); programar(); });
-    nueva.on('close', () => estado('Desconectado'));
+    nueva.on('close', () => { if (conn === nueva) { conn = null; estado('Desconectado'); } });
   }
   $('optCodigo').value = codigo();
   $('optCodigo').addEventListener('change', e => {
@@ -50,6 +55,7 @@
   const s = document.createElement('script');
   s.src = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js';
   s.onload = conectar;
+  s.onerror = () => estado('No se pudo cargar PeerJS');
   document.head.append(s);
   setInterval(conectar, 4000);
 })();

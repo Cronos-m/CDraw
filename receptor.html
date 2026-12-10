@@ -42,7 +42,10 @@ else {
     c.on('close', () => { if (actual === c) estado('Esperando'); });
   });
   peer.on('disconnected', () => setTimeout(() => { if (!peer.destroyed) peer.reconnect(); }, 2000));
-  peer.on('error', e => estado(e.type === 'unavailable-id' ? 'Código en uso: cámbialo' : 'Error de conexión'));
+  peer.on('error', e => {
+    if (e.type === 'unavailable-id') { estado('Código ocupado, reintentando…'); setTimeout(() => location.reload(), 8000); }
+    else estado('Error de conexión: ' + e.type);
+  });
 }
 let aviso;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); aviso = e; });
