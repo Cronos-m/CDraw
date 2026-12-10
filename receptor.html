@@ -20,33 +20,35 @@ button{font:inherit;background:#161616;color:#999;border:0;border-radius:6px;pad
 <body>
 <main><img id="vista" alt="" hidden></main>
 <footer><span>Código <b id="codigo"></b></span><span id="estado">Conectando…</span><button id="instalar">Instalar</button><button id="editar">Editar código</button><button id="nuevo">Código al azar</button></footer>
-<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
 const crear = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), n => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n % 32]).join('');
-let codigo = localStorage.getItem('cdraw_receptor') || crear(), actual = null;
+let codigo = localStorage.getItem('cdraw_receptor') || crear();
 localStorage.setItem('cdraw_receptor', codigo);
 $('codigo').textContent = codigo;
 const estado = t => $('estado').textContent = t;
-if (!window.Peer) estado('Sin internet: recarga al conectarte');
-else {
-  const peer = new Peer('cdraw-' + codigo);
-  peer.on('open', () => estado('Esperando'));
-  peer.on('connection', c => {
-    /* un solo emisor a la vez; el mismo equipo puede reconectarse */
-    if (actual?.open && actual.metadata?.equipo !== c.metadata?.equipo) { c.on('open', () => c.close()); return; }
-    actual?.close(); actual = c;
-    c.on('open', () => estado('Conectado'));
-    c.on('data', d => { if (actual === c && typeof d === 'string' && d.startsWith('data:image/')) { $('vista').src = d; $('vista').hidden = false; } });
-    c.on('close', () => { if (actual === c) estado('Esperando'); });
+const sala = 'https://dupdraw-default-rtdb.firebaseio.com/salas/' + codigo + '.json';
+let emisor = null, visto = 0;
+function escuchar() {
+  const fuente = new EventSource(sala);
+  fuente.onopen = () => estado(emisor ? 'Recibiendo' : 'Esperando');
+  fuente.addEventListener('put', e => {
+    const d = JSON.parse(e.data).data;
+    if (typeof d !== 'string') return;
+    const [equipo, img] = d.split('|');
+    /* un solo emisor; se libera tras 2 minutos sin trazos */
+    if (!img?.startsWith('data:image/') || (emisor && equipo !== emisor && Date.now() - visto < 120000)) return;
+    emisor = equipo; visto = Date.now();
+    $('vista').src = img; $('vista').hidden = false; estado('Recibiendo');
   });
-  peer.on('disconnected', () => setTimeout(() => { if (!peer.destroyed) peer.reconnect(); }, 2000));
-  peer.on('error', e => {
-    if (e.type === 'unavailable-id') { estado('Código ocupado, reintentando…'); setTimeout(() => location.reload(), 8000); }
-    else estado('Error de conexión: ' + e.type);
-  });
+  fuente.addEventListener('cancel', () => estado('Firebase negó la lectura: revisa las reglas'));
+  fuente.onerror = () => estado('Reconectando…');
 }
+/* borra el dibujo de la función anterior antes de escuchar */
+fetch(sala, { method: 'DELETE' })
+  .then(r => r.ok ? escuchar() : estado('Firebase rechazó el acceso: revisa las reglas'))
+  .catch(() => estado('Sin internet: recarga al conectarte'));
 let aviso;
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); aviso = e; });
 $('instalar').hidden = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
