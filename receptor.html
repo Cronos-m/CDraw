@@ -19,7 +19,7 @@ button{font:inherit;background:#161616;color:#999;border:0;border-radius:6px;pad
 </head>
 <body>
 <main><img id="vista" alt="" hidden></main>
-<footer><span>Código <b id="codigo"></b></span><span id="estado">Conectando…</span><button id="instalar" hidden>Instalar</button><button id="nuevo">Cambiar código</button></footer>
+<footer><span>Código <b id="codigo"></b></span><span id="estado">Conectando…</span><button id="instalar">Instalar</button><button id="nuevo">Cambiar código</button></footer>
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 'use strict';
@@ -45,8 +45,12 @@ else {
   peer.on('error', e => estado(e.type === 'unavailable-id' ? 'Código en uso: cámbialo' : 'Error de conexión'));
 }
 let aviso;
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); aviso = e; $('instalar').hidden = false; });
-$('instalar').onclick = () => { aviso.prompt(); $('instalar').hidden = true; };
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); aviso = e; });
+$('instalar').hidden = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+$('instalar').onclick = () => {
+  if (aviso) { aviso.prompt(); aviso = null; }
+  else estado('En el menú del navegador elige “Instalar app” o “Añadir a pantalla de inicio”');
+};
 $('nuevo').onclick = () => { localStorage.setItem('cdraw_receptor', crear()); location.reload(); };
 const despierto = () => navigator.wakeLock?.request('screen').catch(() => {});
 despierto(); document.addEventListener('visibilitychange', () => { if (!document.hidden) despierto(); });

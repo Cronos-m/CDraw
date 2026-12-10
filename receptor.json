@@ -3,7 +3,7 @@
   "name": "Notas",
   "short_name": "Notas",
   "start_url": "./receptor.html",
-  "scope": "./receptor.html",
+  "scope": "./receptor",
   "display": "standalone",
   "background_color": "#000000",
   "theme_color": "#000000",
