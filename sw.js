@@ -1,8 +1,13 @@
-const CACHE_NAME = 'cdraw-v3';
+const CACHE_NAME = 'cdraw-v6';
 const APP_SHELL = [
   './',
   './index.html',
   './mejoras.js',
+  './envio.js',
+  './receptor.html',
+  './receptor.json',
+  './notas-192.png',
+  './notas-512.png',
   './manifest.json',
   './icon-192.png'
 ];

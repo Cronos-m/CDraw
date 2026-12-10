@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0d4f7a">
   <meta name="description" content="CDraw, bloc de dibujo táctil.">
+  <script>if (location.pathname.endsWith('/')) history.replaceState(null, '', location.pathname + 'index.html' + location.search);</script>
   <link rel="manifest" href="manifest.json">
   <link rel="icon" href="icon-192.png" type="image/png">
   <title>CDraw</title>
@@ -301,5 +302,6 @@
     function init() { applyTheme(); setupThemes(); state.autoColor = true; state.drawingColor = document.body.classList.contains('dark-mode') ? '#ffffff' : '#000000'; state.brushSize = settings().defaultSize || 4; loadSettingsForm(); updateOfflineStatus(); navigate('home'); if (!storageOK) toast('Aviso: este navegador bloquea el almacenamiento local'); }
   </script>
   <script src="mejoras.js"></script>
+  <script src="envio.js"></script>
 </body>
 </html>

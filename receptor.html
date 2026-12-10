@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Notas</title>
+<link rel="manifest" href="receptor.json">
+<link rel="icon" href="notas-192.png">
+<link rel="apple-touch-icon" href="notas-192.png">
+<style>
+html,body{margin:0;height:100%;background:#000;color:#777;font:14px system-ui,sans-serif}
+body{display:flex;flex-direction:column;box-sizing:border-box;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+main{flex:1;min-height:0;display:grid;place-items:center}
+img{width:100%;height:100%;object-fit:contain;min-height:0}
+main{grid-template:100%/100%}
+footer{display:flex;gap:12px;justify-content:center;align-items:center;flex-wrap:wrap;padding:8px}
+button{font:inherit;background:#161616;color:#999;border:0;border-radius:6px;padding:8px 12px}
+</style>
+</head>
+<body>
+<main><img id="vista" alt="" hidden></main>
+<footer><span>Código <b id="codigo"></b></span><span id="estado">Conectando…</span><button id="instalar" hidden>Instalar</button><button id="nuevo">Cambiar código</button></footer>
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const crear = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), n => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n % 32]).join('');
+let codigo = localStorage.getItem('cdraw_receptor') || crear(), actual = null;
+localStorage.setItem('cdraw_receptor', codigo);
+$('codigo').textContent = codigo;
+const estado = t => $('estado').textContent = t;
+if (!window.Peer) estado('Sin internet: recarga al conectarte');
+else {
+  const peer = new Peer('cdraw-' + codigo);
+  peer.on('open', () => estado('Esperando'));
+  peer.on('connection', c => {
+    /* un solo emisor a la vez; el mismo equipo puede reconectarse */
+    if (actual?.open && actual.metadata?.equipo !== c.metadata?.equipo) { c.on('open', () => c.close()); return; }
+    actual?.close(); actual = c;
+    c.on('open', () => estado('Conectado'));
+    c.on('data', d => { if (actual === c && typeof d === 'string' && d.startsWith('data:image/')) { $('vista').src = d; $('vista').hidden = false; } });
+    c.on('close', () => { if (actual === c) estado('Esperando'); });
+  });
+  peer.on('disconnected', () => setTimeout(() => { if (!peer.destroyed) peer.reconnect(); }, 2000));
+  peer.on('error', e => estado(e.type === 'unavailable-id' ? 'Código en uso: cámbialo' : 'Error de conexión'));
+}
+let aviso;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); aviso = e; $('instalar').hidden = false; });
+$('instalar').onclick = () => { aviso.prompt(); $('instalar').hidden = true; };
+$('nuevo').onclick = () => { localStorage.setItem('cdraw_receptor', crear()); location.reload(); };
+const despierto = () => navigator.wakeLock?.request('screen').catch(() => {});
+despierto(); document.addEventListener('visibilitychange', () => { if (!document.hidden) despierto(); });
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+</script>
+</body>
+</html>

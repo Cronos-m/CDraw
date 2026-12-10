@@ -2,8 +2,8 @@
   "name": "CDraw",
   "short_name": "CDraw",
   "description": "Bloc de dibujo táctil.",
-  "start_url": "./",
-  "scope": "./",
+  "start_url": "./index.html",
+  "scope": "./index.html",
   "display": "standalone",
   "orientation": "any",
   "theme_color": "#0d4f7a",
@@ -14,5 +14,6 @@
       "sizes": "192x192",
       "type": "image/png"
     }
-  ]
+  ],
+  "id": "./index.html"
 }
