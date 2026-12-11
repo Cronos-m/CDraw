@@ -1,10 +1,10 @@
 {
+  "id": "./index.html",
   "name": "CDraw",
   "short_name": "CDraw",
   "description": "Bloc de dibujo táctil.",
-  "start_url": "./",
+  "start_url": "./index.html",
   "scope": "./",
-  "id": "./",
   "display": "standalone",
   "orientation": "any",
   "theme_color": "#0d4f7a",
