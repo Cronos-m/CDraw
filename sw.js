@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cdraw-v13';
+const CACHE_NAME = 'cdraw-v14';
 const APP_SHELL = [
   './',
   './index.html',
